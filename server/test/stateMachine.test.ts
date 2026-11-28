@@ -37,10 +37,21 @@ describe('order state machine', () => {
 
   it('describes why a transition is invalid', () => {
     expect(describeInvalidTransition('PLACED', 'SHIPPED')).toBe(
-      'Cannot change status from PLACED to SHIPPED. Allowed next status: PACKED or CANCELLED.',
+      'A placed order cannot be changed to shipped. It can only be changed to packed or cancelled.',
     );
-    expect(describeInvalidTransition('CANCELLED', 'PACKED')).toMatch(/CANCELLED is a final status/);
-    expect(describeInvalidTransition('PACKED', 'PACKED')).toBe('Order is already PACKED.');
+    expect(describeInvalidTransition('CANCELLED', 'PACKED')).toBe(
+      'A cancelled order cannot be changed to packed. Cancelled is a final status.',
+    );
+    expect(describeInvalidTransition('PACKED', 'PACKED')).toBe('Order is already packed.');
+  });
+
+  it('messages never contain raw enum values', () => {
+    for (const from of ORDER_STATUSES) {
+      for (const to of ORDER_STATUSES) {
+        if (canTransition(from, to)) continue;
+        expect(describeInvalidTransition(from, to)).not.toMatch(/PLACED|PACKED|SHIPPED|CANCELLED/);
+      }
+    }
   });
 
   it('sourceStatuses is derived from the map (CANCELLED <- PLACED, PACKED)', () => {

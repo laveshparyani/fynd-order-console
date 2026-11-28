@@ -88,7 +88,7 @@ Timings are targets. The whole video should land between 7 and 10 minutes.
 3. **Tab 2:** click **Orders**, then **Refresh**. This tab was opened before the order existed, and lists don't auto-update. Click the same order and leave it showing *Cancel order*. **Say:** "This is a second staff member with a screen that's about to go stale."
 4. **Tab 1:** click **Cancel order**. **Say:** "Cancel asks for confirmation." Click **Yes, cancel order**. **Point at** *"Order cancelled. Returned to stock: 1 × Everyday Daypack, 1 × Steel Water Bottle 750ml."*
 5. Tab 1 → **New Order**. Daypack and bottle are back up. **Say:** "Stock restored."
-6. **Tab 2:** click **Cancel order** → **Yes, cancel order**. **Point at** *"Order is already CANCELLED."* **Say:** "That's the 409. The panel reloads to the real state, and stock is not restored a second time."
+6. **Tab 2:** click **Cancel order** → **Yes, cancel order**. **Point at** *"Order is already cancelled."* **Say:** "That's the 409. The panel reloads to the real state, and stock is not restored a second time."
 7. Terminal: paste the third curl command (cancel `ORD-0001`, which is still *Placed*). It returns 200. Paste it again: **409** `INVALID_TRANSITION`. **Say:** "Same rule over the API."
 
 ---

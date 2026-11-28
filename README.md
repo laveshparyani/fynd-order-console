@@ -172,7 +172,7 @@ Then check that nothing changed:
    2. Click **Yes, cancel order**. The badge becomes *Cancelled*, the notice says *"Order cancelled. Returned to stock: 2 × Everyday Daypack."*, and the history shows *Placed → Cancelled*.
    3. Click **New Order**. *Everyday Daypack* shows **5 in stock**.
 5. **Cancel again** in the **second tab**: click **Cancel order**, then **Yes, cancel order**.
-   - The server answers **409**, and the panel shows *"Order is already CANCELLED."* inline.
+   - The server answers **409**, and the panel shows *"Order is already cancelled."* inline.
    - The panel then reloads with no actions left.
    - On New Order, *Everyday Daypack* is **still 5**.
 
@@ -180,7 +180,7 @@ The same second cancel from the terminal:
 
 ```bash
 curl -s -X POST localhost:4000/api/orders/ORD-0001/transitions -H 'content-type: application/json' -d '{"to":"CANCELLED"}'
-# {"error":{"code":"INVALID_TRANSITION","message":"Order is already CANCELLED.","details":{"from":"CANCELLED","to":"CANCELLED","allowedNextStatuses":[]}}}
+# {"error":{"code":"INVALID_TRANSITION","message":"Order is already cancelled.","details":{"from":"CANCELLED","to":"CANCELLED","allowedNextStatuses":[]}}}
 curl -s localhost:4000/api/products | grep -o '"name":"Everyday Daypack","pricePaise":199900,"stock":[0-9]*'
 # "name":"Everyday Daypack","pricePaise":199900,"stock":5
 ```
@@ -280,7 +280,7 @@ curl -s -X POST localhost:4000/api/orders/ORD-0001/transitions -H 'content-type:
 #      "events":[{"fromStatus":null,"toStatus":"PLACED",...},{"fromStatus":"PLACED","toStatus":"PACKED",...}]}}
 
 curl -s -X POST localhost:4000/api/orders/ORD-0001/transitions -H 'content-type: application/json' -d '{"to":"PLACED"}'
-# 409 {"error":{"code":"INVALID_TRANSITION","message":"Cannot change status from PACKED to PLACED. Allowed next status: SHIPPED or CANCELLED.",
+# 409 {"error":{"code":"INVALID_TRANSITION","message":"A packed order cannot be changed to placed. It can only be changed to shipped or cancelled.",
 #      "details":{"from":"PACKED","to":"PLACED","allowedNextStatuses":["SHIPPED","CANCELLED"]}}}
 ```
 
@@ -335,7 +335,7 @@ Everything is derived from this map:
 - the SQL guard (`sourceStatuses`)
 - `allowedNextStatuses` in every response, which the UI renders as the only available buttons
 
-Skipping a step, going backwards, leaving a final status, or setting the same status again all return **409 `INVALID_TRANSITION`** with a clear message.
+Skipping a step, going backwards, leaving a final status, or setting the same status again all return **409 `INVALID_TRANSITION`** with a clear message, e.g. *"A placed order cannot be changed to shipped. It can only be changed to packed or cancelled."*, *"Order is already cancelled."* or *"A shipped order cannot be changed to packed. Shipped is a final status."* Messages always use readable status names. The raw enum values (`PLACED`, …) appear only in the machine-readable `details`.
 
 ### Rules 3 and 4: conditional updates and exactly-once stock restore (`applyTransition`)
 
@@ -348,7 +348,7 @@ UPDATE orders SET status = :to, updated_at = :now
    AND status IN (:legal sources of :to)          -- for a cancel: status IN ('PLACED','PACKED')
 ```
 
-- **0 rows changed** means someone else changed the order first. The response is **409 `STATUS_CHANGED`**: *"Order ORD-0001 is no longer PLACED (it is now CANCELLED). Refresh and try again."*
+- **0 rows changed** means someone else changed the order first. The response is **409 `STATUS_CHANGED`**: *"Order ORD-0001 is no longer placed (it is now cancelled). Refresh and try again."*
 - **Stock is restored only when that UPDATE changed exactly 1 row**, in the same transaction, by adding each `order_items.quantity` back to its product. A second cancel either fails the map check (`CANCELLED → CANCELLED`) or changes 0 rows. Either way it returns 409 and stock is untouched.
 - Every transition, not just cancel, goes through this same conditional UPDATE and writes an `order_events` row.
 

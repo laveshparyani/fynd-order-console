@@ -112,13 +112,13 @@ describe('Orders tab', () => {
       setCurrent(detail('CANCELLED')); // someone else cancelled it meanwhile
       return {
         status: 409,
-        body: { error: { code: 'INVALID_TRANSITION', message: 'Cannot change status from CANCELLED to PACKED: CANCELLED is a final status.' } },
+        body: { error: { code: 'INVALID_TRANSITION', message: 'A cancelled order cannot be changed to packed. Cancelled is a final status.' } },
       };
     });
     const user = userEvent.setup();
     await openOrder(user);
     await user.click(screen.getByRole('button', { name: 'Mark as packed' }));
-    expect(await screen.findByText(/CANCELLED is a final status/)).toBeTruthy();
+    expect(await screen.findByText(/Cancelled is a final status/)).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Mark as packed' })).toBeNull());
     // the list badge is refreshed too, not just the detail
     const list = screen.getByRole('list', { name: 'Order list' });

@@ -37,12 +37,24 @@ export function canTransition(from: OrderStatus, to: OrderStatus): boolean {
   return TRANSITIONS[from].includes(to);
 }
 
-/** Human-readable reason a transition is not allowed (used in 409 responses). */
+/** Status as it should read in a sentence shown to people: CANCELLED -> "cancelled". */
+export function statusLabel(status: OrderStatus): string {
+  return status.toLowerCase();
+}
+
+const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/**
+ * Human-readable reason a transition is not allowed (used in 409 messages).
+ * Messages never contain raw enum values; machine-readable values stay in `details`.
+ */
 export function describeInvalidTransition(from: OrderStatus, to: OrderStatus): string {
-  if (from === to) return `Order is already ${from}.`;
+  const f = statusLabel(from);
+  const t = statusLabel(to);
+  if (from === to) return `Order is already ${f}.`;
   const allowed = TRANSITIONS[from];
   if (allowed.length === 0) {
-    return `Cannot change status from ${from} to ${to}: ${from} is a final status.`;
+    return `A ${f} order cannot be changed to ${t}. ${capitalise(f)} is a final status.`;
   }
-  return `Cannot change status from ${from} to ${to}. Allowed next status: ${allowed.join(' or ')}.`;
+  return `A ${f} order cannot be changed to ${t}. It can only be changed to ${allowed.map(statusLabel).join(' or ')}.`;
 }

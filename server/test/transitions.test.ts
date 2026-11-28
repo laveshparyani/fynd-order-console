@@ -74,7 +74,7 @@ describe('cancel restores stock exactly once', () => {
     const second = await move(ref, 'CANCELLED');
     expect(second.status).toBe(409);
     expect(second.body.error.code).toBe('INVALID_TRANSITION');
-    expect(second.body.error.message).toMatch(/already CANCELLED/);
+    expect(second.body.error.message).toBe('Order is already cancelled.');
     expect(t.stock('A')).toBe(5);
 
     const events = (await request(t.app).get(`/api/orders/${ref}`)).body.order.events;
@@ -114,7 +114,7 @@ describe('cancel restores stock exactly once', () => {
     const other = openDb(t.file);
     try {
       transitionOrder(other, ref, { to: 'CANCELLED' });
-      expect(() => transitionOrder(t.db, ref, { to: 'CANCELLED' })).toThrow(/already CANCELLED/);
+      expect(() => transitionOrder(t.db, ref, { to: 'CANCELLED' })).toThrow('Order is already cancelled.');
     } finally {
       other.close();
     }
@@ -135,7 +135,13 @@ describe('cancel restores stock exactly once', () => {
 
     // ...then staff member 1's cancel is applied against the stale "PLACED" snapshot.
     const attempt = t.db.transaction(() => applyTransition(t.db, stale, 'CANCELLED'));
-    expect(() => attempt.immediate()).toThrow(expect.objectContaining({ status: 409, code: 'STATUS_CHANGED' }));
+    expect(() => attempt.immediate()).toThrow(
+      expect.objectContaining({
+        status: 409,
+        code: 'STATUS_CHANGED',
+        message: `Order ${ref} is no longer placed (it is now cancelled). Refresh and try again.`,
+      }),
+    );
     expect(t.stock('A')).toBe(5);
     const { n } = t.db
       .prepare("SELECT COUNT(*) AS n FROM order_events WHERE to_status = 'CANCELLED'")
@@ -169,7 +175,8 @@ describe('invalid transitions are rejected with 409', () => {
     const res = await move(ref, to);
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe('INVALID_TRANSITION');
-    expect(res.body.error.message).toContain(from);
+    expect(res.body.error.message).toContain(from.toLowerCase());
+    expect(res.body.error.message).not.toMatch(/PLACED|PACKED|SHIPPED|CANCELLED/);
     expect(res.body.error.details).toMatchObject({ from, to });
     expect(t.stock('A')).toBe(stockBefore);
     expect((await request(t.app).get(`/api/orders/${ref}`)).body.order.status).toBe(from);
@@ -186,10 +193,12 @@ describe('invalid transitions are rejected with 409', () => {
 
   it('gives a clear message for same -> same and for final statuses', async () => {
     const ref = await placeOrder();
-    expect((await move(ref, 'PLACED')).body.error.message).toBe('Order is already PLACED.');
+    expect((await move(ref, 'PLACED')).body.error.message).toBe('Order is already placed.');
     await move(ref, 'PACKED');
     await move(ref, 'SHIPPED');
-    expect((await move(ref, 'PACKED')).body.error.message).toMatch(/SHIPPED is a final status/);
+    expect((await move(ref, 'PACKED')).body.error.message).toBe(
+      'A shipped order cannot be changed to packed. Shipped is a final status.',
+    );
   });
 });
 

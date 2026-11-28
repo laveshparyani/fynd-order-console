@@ -6,6 +6,7 @@ import {
   canTransition,
   describeInvalidTransition,
   sourceStatuses,
+  statusLabel,
   type OrderStatus,
 } from './stateMachine.js';
 
@@ -308,8 +309,8 @@ export function applyTransition(db: DB, order: Pick<OrderRow, 'id' | 'reference'
       | undefined;
     throw conflict(
       'STATUS_CHANGED',
-      `Order ${order.reference} is no longer ${order.status}` +
-        (current ? ` (it is now ${current.status})` : '') +
+      `Order ${order.reference} is no longer ${statusLabel(order.status)}` +
+        (current ? ` (it is now ${statusLabel(current.status)})` : '') +
         '. Refresh and try again.',
       { expected: order.status, actual: current?.status ?? null, to },
     );
