@@ -113,3 +113,35 @@ describe('error shape for other routes', () => {
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
   });
 });
+
+describe('robustness', () => {
+  it('oversized bodies -> 413 with the standard error shape', async () => {
+    const items = Array.from({ length: 5000 }, () => ({ productId: t.id('A'), quantity: 1, note: 'x'.repeat(20) }));
+    const res = await post({ items });
+    expect(res.status).toBe(413);
+    expect(res.body.error.code).toBe('PAYLOAD_TOO_LARGE');
+    expectNoSideEffects();
+  });
+
+  it('too many lines -> 400', async () => {
+    const items = Array.from({ length: 101 }, (_, i) => ({ productId: i + 1, quantity: 1 }));
+    const res = await post({ items });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('unexpected failures -> 500 INTERNAL_ERROR without leaking internals', async () => {
+    const errors: unknown[] = [];
+    const original = console.error;
+    console.error = (e: unknown) => errors.push(e); // keep test output clean
+    try {
+      t.db.close(); // simulate the database becoming unavailable
+      const res = await request(t.app).get('/api/products');
+      expect(res.status).toBe(500);
+      expect(res.body).toEqual({ error: { code: 'INTERNAL_ERROR', message: 'Something went wrong on the server.' } });
+      expect(errors).toHaveLength(1); // but it IS logged server-side
+    } finally {
+      console.error = original;
+    }
+  });
+});

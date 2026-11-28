@@ -63,8 +63,11 @@ export function createApp(db: DB, options: AppOptions = {}) {
     }
     // body-parser errors (malformed JSON, payload too large, ...)
     if (err && typeof err === 'object' && 'type' in err && typeof err.status === 'number' && err.status < 500) {
-      const code = err.type === 'entity.parse.failed' ? 'INVALID_JSON' : 'BAD_REQUEST';
-      const message = err.type === 'entity.parse.failed' ? 'Request body is not valid JSON.' : String(err.message);
+      const known: Record<string, [string, string]> = {
+        'entity.parse.failed': ['INVALID_JSON', 'Request body is not valid JSON.'],
+        'entity.too.large': ['PAYLOAD_TOO_LARGE', 'Request body is too large.'],
+      };
+      const [code, message] = known[String(err.type)] ?? ['BAD_REQUEST', String(err.message)];
       res.status(err.status).json({ error: { code, message } });
       return;
     }
