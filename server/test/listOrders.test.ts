@@ -31,9 +31,19 @@ describe('GET /api/orders', () => {
       reference: 'ORD-0012',
       status: 'PLACED',
       totalPaise: 100,
-      itemCount: 1,
+      productCount: 1,
+      unitCount: 1,
       allowedNextStatuses: ['PACKED', 'CANCELLED'],
     });
+  });
+
+  it('reports distinct products and total units separately', async () => {
+    const b = t.db.prepare("INSERT INTO products (sku, name, price_paise, stock) VALUES ('B', 'Product B', 50, 10)").run();
+    const res = await request(t.app)
+      .post('/api/orders')
+      .send({ items: [{ productId: t.id('A'), quantity: 2 }, { productId: Number(b.lastInsertRowid), quantity: 1 }] });
+    const list = await request(t.app).get(`/api/orders?search=${res.body.order.reference}`);
+    expect(list.body.orders[0]).toMatchObject({ productCount: 2, unitCount: 3 });
   });
 
   it('search is a partial match on the reference', async () => {

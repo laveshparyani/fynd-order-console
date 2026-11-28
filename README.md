@@ -76,7 +76,7 @@ npm run dev        # 3. start API on :4000 and UI on :5173 (dev also runs seed f
 Open **http://localhost:5173**. Stop the app with **Ctrl + C**.
 
 ```bash
-npm test           # 4. all tests: server (94) + client (26), roughly 10–20 s
+npm test           # 4. all tests: server (96) + client (27), roughly 10–20 s
 npm run reset      # 5. remove all orders and restore the catalogue to seed state
 ```
 
@@ -200,6 +200,7 @@ Everything lives in the SQLite file `server/data/app.db` (WAL mode). An automate
 ### Other things worth clicking
 
 - **State machine:** a *Placed* order shows only **Mark as packed** and **Cancel order**. A *Packed* order shows only **Mark as shipped** and **Cancel order**. *Shipped* and *Cancelled* orders show *"No further actions are available."*
+- **Order list rows** read e.g. *"2 products · 3 units"*: distinct products vs total quantity.
 - **Search and filter:** on **Orders**, type `0001` or `ord-00` (partial and case-insensitive), and pick a status. *Clear filters* appears when nothing matches.
 - **Quantity cap:** in the cart, type `99` into a quantity box. It clamps to the stock. The + button disables at the stock limit.
 
@@ -212,7 +213,7 @@ Base path `/api`. JSON in and out. **Money is always integer paise** (`49900` = 
 | Method & path | Purpose | Success | Errors |
 |---|---|---|---|
 | `GET /api/products` | Catalogue with live stock | 200 `{products: Product[]}` | — |
-| `GET /api/orders?search=&status=` | List orders, newest first. `search` = partial, case-insensitive reference match. `status` = exact status (empty = all) | 200 `{orders: OrderSummary[]}` | 400 bad `status` |
+| `GET /api/orders?search=&status=` | List orders, newest first. `search` = partial, case-insensitive reference match. `status` = exact status (empty = all) | 200 `{orders: OrderSummary[]}`, each with `productCount` (distinct products) and `unitCount` (total quantity) | 400 bad `status` |
 | `GET /api/orders/:reference` | Full order: items (name, qty, unit price, line total), total, status, `allowedNextStatuses`, `events` | 200 `{order: OrderDetail}` | 404 |
 | `POST /api/orders` | Place an order `{items:[{productId, quantity}]}` | 201 `{order: OrderDetail}` | 400 validation / unknown product, 409 insufficient stock |
 | `POST /api/orders/:reference/transitions` | Change status `{to}` | 200 `{order: OrderDetail}` | 400 bad `to`, 404, 409 invalid transition / lost race |
@@ -291,7 +292,7 @@ curl -s 'localhost:4000/api/orders?search=ord-00&status=PACKED'
 ```
 
 ```json
-{"orders":[{"reference":"ORD-0001","status":"PACKED","totalPaise":179650,"itemCount":4,
+{"orders":[{"reference":"ORD-0001","status":"PACKED","totalPaise":179650,"productCount":2,"unitCount":4,
             "createdAt":"…","updatedAt":"…","allowedNextStatuses":["SHIPPED","CANCELLED"]}]}
 ```
 
@@ -404,7 +405,7 @@ Money is integer paise in the DB and the API. It becomes ₹ only in the UI, thr
 ## Testing
 
 ```bash
-npm test                 # everything: 94 server tests + 26 client tests
+npm test                 # everything: 96 server tests + 27 client tests
 npm test -w server       # API + business rules only
 npm test -w client       # UI logic + components only
 ```
@@ -420,12 +421,12 @@ npm test -w client       # UI logic + components only
 | `server/test/multiProcess.test.ts` | 8 processes cancel the same order: exactly 1 wins and stock is restored once. 8 processes buy the last 2 units: exactly 2 orders and stock 0 |
 | `server/test/validation.test.ts` | Empty or missing items; quantity 0 / negative / decimal / string / null / huge; bad productIds; unknown products (all listed, nothing changed); every invalid line reported; malformed JSON; 404s; bad status filter; 413; >100 lines; 500 without leaking internals |
 | `server/test/persistence.test.ts` | Place order, close DB, reopen file: order, items, history, stock and reference sequence intact, rules still enforced. Rolled-back orders leave nothing. WAL + FK on |
-| `server/test/listOrders.test.ts` | Newest first; partial, case-insensitive, trimmed search; LIKE wildcards escaped; status filter; search + status combined; empty results |
+| `server/test/listOrders.test.ts` | Newest first; distinct-product and unit counts; partial, case-insensitive, trimmed search; LIKE wildcards escaped; status filter; search + status combined; empty results |
 | `server/test/seed.test.ts`, `maintenance.test.ts` | ≥6 products incl. stock 0 and stock 2; seed idempotent and never overwrites stock; reset clears orders, restores stock, ids restart at 1, safe with a second open connection |
 | `server/test/stateMachine.test.ts` | Exact map contents, only 4 of 16 pairs allowed, no self-transitions, immutability, `sourceStatuses`, messages |
 | `client/src/components/NewOrderPage.test.tsx` | Loading → catalogue; out-of-stock disabled; load error + retry; quantity capped at stock; live total; **no double submit**; success (reference, cart cleared, stock refreshed, no prices sent); 409 (each item listed, cart kept, submit blocked, fit-to-stock) |
 | `client/src/components/OrdersPage.test.tsx` | Detail with totals + history; only allowed actions; none on final statuses; **confirm before cancel**; success notices incl. returned stock; inline 409 + detail and list refresh; Refresh button; filter + search + empty state |
-| `client/src/cart.test.ts`, `format.test.ts`, `api.test.ts` | Cart rules; ₹ formatting with Indian grouping; ApiError parsing, network errors, query building |
+| `client/src/cart.test.ts`, `format.test.ts`, `api.test.ts` | Cart rules; ₹ formatting with Indian grouping; "2 products · 3 units" labels; ApiError parsing, network errors, query building |
 
 ---
 

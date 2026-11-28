@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { api, type ApiError } from '../api';
 import { addToCart, fitCartToStock, removeFromCart, setQuantity, toOrderItems, type Cart } from '../cart';
-import { formatPaise } from '../format';
+import { formatCounts, formatPaise } from '../format';
 import { toApiError, type ProductsState } from '../hooks';
 import type { OrderDetail } from '../types';
 import { CartPanel } from './CartPanel';
@@ -96,7 +96,8 @@ export function NewOrderPage({ productsState, onOrderPlaced, onViewOrder }: Prop
               Order <strong data-testid="placed-reference">{placed.reference}</strong> placed
             </p>
             <p>
-              Total {formatPaise(placed.totalPaise)} · {placed.items.reduce((n, i) => n + i.quantity, 0)} item(s)
+              Total {formatPaise(placed.totalPaise)} ·{' '}
+              {formatCounts(placed.items.length, placed.items.reduce((n, i) => n + i.quantity, 0))}
             </p>
             <button type="button" className="btn btn-secondary" onClick={() => onViewOrder(placed.reference)}>
               View order

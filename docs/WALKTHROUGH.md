@@ -95,7 +95,7 @@ Timings are targets. The whole video should land between 7 and 10 minutes.
 
 ## §5 Restart persistence + filters: 4:30–5:30 (Completeness & correctness)
 
-1. Tab 1 → **Orders**. Type `000` in **Search reference** and choose **Cancelled** in **Status**. **Say:** "Partial, case-insensitive search on the reference, a status filter, and status badges." Clear both filters.
+1. Tab 1 → **Orders**. Type `000` in **Search reference** and choose **Cancelled** in **Status**. **Say:** "Partial, case-insensitive search on the reference, a status filter, and status badges. Each row says, for example, *2 products · 2 units*, so it's clear whether we're counting products or quantity." Clear both filters.
 2. First terminal: press **Ctrl + C**. Point at `[server] SIGINT received, shutting down`. **Say:** "The server closes the database cleanly."
 3. Run `npm run dev` again. Point at `inserted 0 new product(s)`: the seed is idempotent and doesn't reset stock.
 4. Reload Tab 1. **Say:** "All orders, statuses, history and stock levels are still here. It's a SQLite file in WAL mode, at `server/data/app.db`."
@@ -126,7 +126,7 @@ Timings are targets. The whole video should land between 7 and 10 minutes.
 2. Show `server/test/placeOrder.test.ts`, line 93: the **A=5, B=0** test asserts the 409, A still 5, and zero orders, items and events.
 3. Show `server/test/transitions.test.ts`, line 64: **cancel → A=5, cancel again → 409, A still 5**. Line 180: "All 16 status pairs are checked against the map."
 4. Show `server/test/multiProcess.test.ts`, line 42: "Eight separate OS processes cancel the same order at the same instant. Exactly one wins and stock is restored once. Another test has eight processes fighting over the last two units: exactly two orders, stock never negative."
-5. Point at the result: **94 server + 26 client tests passing**. Mention persistence (`persistence.test.ts`: close and reopen the file) and the client component tests (double submit, 409 handling, confirm-before-cancel).
+5. Point at the result: **96 server + 27 client tests passing**. Mention persistence (`persistence.test.ts`: close and reopen the file) and the client component tests (double submit, 409 handling, confirm-before-cancel).
 
 ---
 

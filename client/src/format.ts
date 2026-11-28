@@ -7,6 +7,13 @@ export function formatPaise(paise: number): string {
   return inr.format(paise / 100);
 }
 
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** "2 products · 3 units": distinct products vs total quantity, never an ambiguous "items". */
+export function formatCounts(productCount: number, unitCount: number): string {
+  return `${plural(productCount, 'product')} · ${plural(unitCount, 'unit')}`;
+}
+
 export function formatDateTime(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;

@@ -118,6 +118,7 @@ describe('New Order tab', () => {
     await user.click(screen.getByRole('button', { name: 'Place order' }));
 
     expect((await screen.findByTestId('placed-reference')).textContent).toBe('ORD-0042');
+    expect(screen.getByText(/1 product · 2 units/)).toBeTruthy();
     expect(screen.getByText('Your cart is empty')).toBeTruthy();
     await waitFor(() => expect(within(screen.getByTestId('product-A')).getByText('Only 3 left')).toBeTruthy());
     expect(callsTo(mock, 'GET /api/products').length).toBeGreaterThanOrEqual(2);

@@ -44,7 +44,10 @@ export interface OrderSummary {
   reference: string;
   status: OrderStatus;
   totalPaise: number;
-  itemCount: number;
+  /** Number of distinct products (order lines). */
+  productCount: number;
+  /** Total quantity across all lines. */
+  unitCount: number;
   createdAt: string;
   updatedAt: string;
   allowedNextStatuses: OrderStatus[];
@@ -153,18 +156,20 @@ export function listOrders(db: DB, rawQuery: unknown): OrderSummary[] {
   const rows = db
     .prepare(
       `SELECT o.id, o.reference, o.status, o.total_paise, o.created_at, o.updated_at,
-              (SELECT COALESCE(SUM(quantity), 0) FROM order_items WHERE order_id = o.id) AS item_count
+              (SELECT COUNT(*) FROM order_items WHERE order_id = o.id) AS product_count,
+              (SELECT COALESCE(SUM(quantity), 0) FROM order_items WHERE order_id = o.id) AS unit_count
          FROM orders o
         ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
         ORDER BY o.id DESC`,
     )
-    .all(params) as (OrderRow & { item_count: number })[];
+    .all(params) as (OrderRow & { product_count: number; unit_count: number })[];
 
   return rows.map((r) => ({
     reference: r.reference,
     status: r.status,
     totalPaise: r.total_paise,
-    itemCount: r.item_count,
+    productCount: r.product_count,
+    unitCount: r.unit_count,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
     allowedNextStatuses: allowedNextStatuses(r.status),

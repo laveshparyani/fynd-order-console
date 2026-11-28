@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, isAbortError, type ApiError } from '../api';
-import { STATUS_LABEL, formatDateTime, formatPaise } from '../format';
+import { STATUS_LABEL, formatCounts, formatDateTime, formatPaise } from '../format';
 import { toApiError, useDebouncedValue } from '../hooks';
 import { ORDER_STATUSES, type OrderDetail, type OrderStatus, type OrderSummary } from '../types';
 import { OrderDetailPanel } from './OrderDetailPanel';
@@ -127,7 +127,7 @@ export function OrdersPage({ refreshKey, selectedRef, onSelect, onOrderChanged }
                       <StatusBadge status={o.status} />
                       <span className="order-total">{formatPaise(o.totalPaise)}</span>
                       <span className="muted small">
-                        {o.itemCount} item{o.itemCount === 1 ? '' : 's'} · {formatDateTime(o.createdAt)}
+                        {formatCounts(o.productCount, o.unitCount)} · {formatDateTime(o.createdAt)}
                       </span>
                     </button>
                   </li>

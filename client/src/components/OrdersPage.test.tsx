@@ -38,7 +38,7 @@ function setup(initial: OrderStatus, transition?: (to: OrderStatus) => { status?
       const all = [current, { ...detail('SHIPPED', 'ORD-0002') }];
       const orders = all
         .filter((o) => (!status || o.status === status) && o.reference.includes(search))
-        .map((o) => ({ ...o, itemCount: 3 }));
+        .map((o) => ({ ...o, productCount: o.items.length, unitCount: o.items.reduce((n, i) => n + i.quantity, 0) }));
       return { body: { orders } };
     },
     'GET /api/orders/ORD-0001': () => ({ body: { order: current } }),
@@ -65,6 +65,9 @@ describe('Orders tab', () => {
     const user = userEvent.setup();
     await openOrder(user);
     expect(screen.getByTestId('order-total').textContent).toBe('₹209.99');
+    // list row: 2 distinct products, 3 units in total
+    const row = within(screen.getByRole('list', { name: 'Order list' })).getByRole('button', { name: /ORD-0001/ });
+    expect(row.textContent).toContain('2 products · 3 units');
     expect(screen.getByText('₹200.00')).toBeTruthy(); // line total
     expect(screen.getByText('Order placed')).toBeTruthy(); // history
   });

@@ -30,7 +30,10 @@ export interface OrderSummary {
   reference: string;
   status: OrderStatus;
   totalPaise: number;
-  itemCount: number;
+  /** Number of distinct products (order lines). */
+  productCount: number;
+  /** Total quantity across all lines. */
+  unitCount: number;
   createdAt: string;
   updatedAt: string;
   allowedNextStatuses: OrderStatus[];
