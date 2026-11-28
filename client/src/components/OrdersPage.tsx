@@ -23,6 +23,7 @@ export function OrdersPage({ refreshKey, selectedRef, onSelect, onOrderChanged }
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ApiError | null>(null);
   const [localRefresh, setLocalRefresh] = useState(0);
+  const [detailReload, setDetailReload] = useState(0);
 
   useEffect(() => {
     const ac = new AbortController();
@@ -49,7 +50,17 @@ export function OrdersPage({ refreshKey, selectedRef, onSelect, onOrderChanged }
       <section className="panel" aria-labelledby="orders-heading">
         <div className="panel-header">
           <h2 id="orders-heading">Orders</h2>
-          {loading && orders && <span className="muted small">Refreshing…</span>}
+          <button
+            type="button"
+            className="btn btn-link"
+            onClick={() => {
+              setLocalRefresh((n) => n + 1);
+              setDetailReload((n) => n + 1);
+            }}
+            disabled={loading}
+          >
+            {loading && orders ? 'Refreshing…' : 'Refresh'}
+          </button>
         </div>
         <div className="filters" role="search">
           <label className="field">
@@ -131,6 +142,7 @@ export function OrdersPage({ refreshKey, selectedRef, onSelect, onOrderChanged }
         <OrderDetailPanel
           key={selectedRef}
           reference={selectedRef}
+          reloadSignal={detailReload}
           onClose={() => onSelect(null)}
           onChanged={(order) => {
             setLocalRefresh((n) => n + 1);

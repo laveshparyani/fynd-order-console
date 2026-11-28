@@ -11,28 +11,41 @@ interface Props {
   /** Called after a successful status change (list + stock need refreshing). */
   onChanged: (order: OrderDetail) => void;
   onClose: () => void;
+  /** Incremented by the parent's Refresh button to re-fetch this order. */
+  reloadSignal?: number;
 }
 
-export function OrderDetailPanel({ reference, onChanged, onClose }: Props) {
+function successMessage(order: OrderDetail, to: OrderStatus): string {
+  if (to === 'CANCELLED') {
+    const returned = order.items.map((i) => `${i.quantity} × ${i.name}`).join(', ');
+    return `Order cancelled. Returned to stock: ${returned}.`;
+  }
+  return `Order marked as ${STATUS_LABEL[to].toLowerCase()}.`;
+}
+
+export function OrderDetailPanel({ reference, onChanged, onClose, reloadSignal = 0 }: Props) {
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<ApiError | null>(null);
   const [pending, setPending] = useState<OrderStatus | null>(null);
   const [actionError, setActionError] = useState<ApiError | null>(null);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const controller = useRef<AbortController | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<OrderDetail | null> => {
     controller.current?.abort();
     const ac = new AbortController();
     controller.current = ac;
     setLoading(true);
     try {
-      setOrder(await api.getOrder(reference, ac.signal));
+      const fresh = await api.getOrder(reference, ac.signal);
+      setOrder(fresh);
       setLoadError(null);
+      return fresh;
     } catch (e) {
-      if (isAbortError(e)) return;
-      setLoadError(toApiError(e));
+      if (!isAbortError(e)) setLoadError(toApiError(e));
+      return null;
     } finally {
       if (controller.current === ac) setLoading(false);
     }
@@ -46,21 +59,35 @@ export function OrderDetailPanel({ reference, onChanged, onClose }: Props) {
     return () => controller.current?.abort();
   }, [load]);
 
+  const lastSignal = useRef(reloadSignal);
+  useEffect(() => {
+    if (lastSignal.current === reloadSignal) return;
+    lastSignal.current = reloadSignal;
+    setNotice(null);
+    void load();
+  }, [reloadSignal, load]);
+
   async function runTransition(to: OrderStatus) {
     if (!order || pending) return;
     setPending(to);
     setActionError(null);
+    setNotice(null);
     try {
       const updated = await api.transition(order.reference, to);
       setOrder(updated);
       setConfirmingCancel(false);
+      setNotice(successMessage(updated, to));
       onChanged(updated);
     } catch (e) {
       const err = toApiError(e);
       setActionError(err);
       setConfirmingCancel(false);
-      // Someone else may have changed the order: show its real state and actions.
-      if (err.status === 409) void load();
+      // Someone else changed the order first: show its real state and actions,
+      // and let the parent refresh the list badge and catalogue stock too.
+      if (err.status === 409) {
+        const fresh = await load();
+        if (fresh) onChanged(fresh);
+      }
     } finally {
       setPending(null);
     }
@@ -185,6 +212,7 @@ export function OrderDetailPanel({ reference, onChanged, onClose }: Props) {
                 className="btn btn-danger-outline"
                 onClick={() => {
                   setActionError(null);
+                  setNotice(null);
                   setConfirmingCancel(true);
                 }}
                 disabled={pending !== null}
@@ -193,6 +221,11 @@ export function OrderDetailPanel({ reference, onChanged, onClose }: Props) {
               </button>
             )}
           </div>
+        )}
+        {notice && (
+          <p className="alert alert-success" role="status" data-testid="transition-notice">
+            {notice}
+          </p>
         )}
         {actionError && (
           <p className="alert alert-error" role="alert">

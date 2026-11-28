@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import App from '../App';
@@ -99,6 +99,9 @@ describe('Orders tab', () => {
     await user.click(screen.getByRole('button', { name: 'Cancel order' }));
     await user.click(screen.getByRole('button', { name: 'Yes, cancel order' }));
     await screen.findByText(/No further actions are available/);
+    expect(screen.getByTestId('transition-notice').textContent).toBe(
+      'Order cancelled. Returned to stock: 2 × Product A, 1 × Product C.',
+    );
     expect(callsTo(mock, 'POST /api/orders/ORD-0001/transitions')).toHaveLength(1);
     // stock is refreshed after cancel
     await waitFor(() => expect(callsTo(mock, 'GET /api/products').length).toBeGreaterThanOrEqual(2));
@@ -117,6 +120,23 @@ describe('Orders tab', () => {
     await user.click(screen.getByRole('button', { name: 'Mark as packed' }));
     expect(await screen.findByText(/CANCELLED is a final status/)).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Mark as packed' })).toBeNull());
+    // the list badge is refreshed too, not just the detail
+    const list = screen.getByRole('list', { name: 'Order list' });
+    await waitFor(() => expect(within(list).getByRole('button', { name: /ORD-0001/ }).textContent).toContain('Cancelled'));
+  });
+
+  it('confirms a successful status change and the Refresh button picks up changes made elsewhere', async () => {
+    const { setCurrent } = setup('PLACED');
+    const user = userEvent.setup();
+    await openOrder(user);
+    await user.click(screen.getByRole('button', { name: 'Mark as packed' }));
+    expect((await screen.findByTestId('transition-notice')).textContent).toBe('Order marked as packed.');
+
+    setCurrent(detail('SHIPPED')); // another staff member ships it
+    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+    await screen.findByText(/No further actions are available/);
+    const list = screen.getByRole('list', { name: 'Order list' });
+    await waitFor(() => expect(within(list).getByRole('button', { name: /ORD-0001/ }).textContent).toContain('Shipped'));
   });
 
   it('filters by status and searches by reference', async () => {
