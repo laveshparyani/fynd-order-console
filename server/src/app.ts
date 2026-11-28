@@ -6,9 +6,24 @@ import { listProducts } from './products/service.js';
 
 const param = (req: Request, name: string): string => String(req.params[name] ?? '');
 
-export function createApp(db: DB) {
+export interface AppOptions {
+  /** Log one line per API request (enabled by the real server, off in tests). */
+  log?: boolean;
+}
+
+export function createApp(db: DB, options: AppOptions = {}) {
   const app = express();
   app.disable('x-powered-by');
+  if (options.log) {
+    app.use((req, res, next) => {
+      const start = process.hrtime.bigint();
+      res.on('finish', () => {
+        const ms = Number(process.hrtime.bigint() - start) / 1e6;
+        console.log(`[api] ${req.method} ${req.originalUrl} -> ${res.statusCode} (${ms.toFixed(1)}ms)`);
+      });
+      next();
+    });
+  }
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/api/health', (_req, res) => {

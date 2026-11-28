@@ -4,7 +4,7 @@ import { openDb, resolveDbPath } from './db.js';
 const port = Number(process.env.PORT ?? 4000);
 const dbPath = resolveDbPath();
 const db = openDb(dbPath);
-const app = createApp(db);
+const app = createApp(db, { log: process.env.LOG_REQUESTS !== '0' });
 
 const server = app.listen(port, () => {
   console.log(`[server] listening on http://localhost:${port} (db: ${dbPath})`);
