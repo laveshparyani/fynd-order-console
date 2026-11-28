@@ -6,6 +6,7 @@ import {
   canTransition,
   describeInvalidTransition,
   isOrderStatus,
+  sourceStatuses,
 } from '../src/orders/stateMachine.js';
 
 describe('order state machine', () => {
@@ -40,6 +41,13 @@ describe('order state machine', () => {
     );
     expect(describeInvalidTransition('CANCELLED', 'PACKED')).toMatch(/CANCELLED is a final status/);
     expect(describeInvalidTransition('PACKED', 'PACKED')).toBe('Order is already PACKED.');
+  });
+
+  it('sourceStatuses is derived from the map (CANCELLED <- PLACED, PACKED)', () => {
+    expect(sourceStatuses('CANCELLED')).toEqual(['PLACED', 'PACKED']);
+    expect(sourceStatuses('PACKED')).toEqual(['PLACED']);
+    expect(sourceStatuses('SHIPPED')).toEqual(['PACKED']);
+    expect(sourceStatuses('PLACED')).toEqual([]);
   });
 
   it('isOrderStatus guards input', () => {

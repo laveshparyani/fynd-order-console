@@ -5,6 +5,7 @@ import {
   allowedNextStatuses,
   canTransition,
   describeInvalidTransition,
+  sourceStatuses,
   type OrderStatus,
 } from './stateMachine.js';
 
@@ -288,10 +289,18 @@ export function applyTransition(db: DB, order: Pick<OrderRow, 'id' | 'reference'
     });
   }
 
+  // Two guards in the WHERE clause:
+  //  - status = <the status we just validated>  -> a stale snapshot / concurrent change updates 0 rows
+  //  - status IN (<legal sources from the map>) -> the DB itself refuses illegal moves, e.g. for a
+  //    cancel this is literally `status IN ('PLACED','PACKED')`
+  const sources = sourceStatuses(to);
   const now = nowIso();
   const updated = db
-    .prepare('UPDATE orders SET status = ?, updated_at = ? WHERE id = ? AND status = ?')
-    .run(to, now, order.id, order.status);
+    .prepare(
+      `UPDATE orders SET status = ?, updated_at = ?
+        WHERE id = ? AND status = ? AND status IN (${sources.map(() => '?').join(', ')})`,
+    )
+    .run(to, now, order.id, order.status, ...sources);
 
   if (updated.changes !== 1) {
     const current = db.prepare('SELECT status FROM orders WHERE id = ?').get(order.id) as

@@ -28,6 +28,11 @@ export function allowedNextStatuses(from: OrderStatus): OrderStatus[] {
   return [...TRANSITIONS[from]];
 }
 
+/** Statuses an order may be in for a move to `to` to be legal, e.g. CANCELLED <- PLACED, PACKED. */
+export function sourceStatuses(to: OrderStatus): OrderStatus[] {
+  return ORDER_STATUSES.filter((from) => TRANSITIONS[from].includes(to));
+}
+
 export function canTransition(from: OrderStatus, to: OrderStatus): boolean {
   return TRANSITIONS[from].includes(to);
 }
