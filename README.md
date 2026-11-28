@@ -6,9 +6,9 @@ The server enforces every business rule. Stock can never oversell or go negative
 
 Built for the Fynd Hiring Hackathon (Full Stack SDE 1).
 
-| New order | Stock conflict (409) | Orders + detail |
-|---|---|---|
-| ![New order](docs/screenshots/new-order.png) | ![Stock conflict](docs/screenshots/stock-conflict.png) | ![Orders](docs/screenshots/orders.png) |
+| Failed order (409) | Cancelled, stock restored |
+|---|---|
+| ![Failed order](docs/screenshots/failed-order.png) | ![Cancelled order with stock restored](docs/screenshots/cancelled-stock-restored.png) |
 
 ---
 
