@@ -65,7 +65,7 @@ Check your versions with `node -v` and `npm -v`. An `.nvmrc` is included, so wit
 Run every command from the **repo root**. One install covers both workspaces (`server` and `client`).
 
 ```bash
-git clone https://github.com/laveshparyani/fynd-order-console.git
+git clone --branch main https://github.com/laveshparyani/fynd-order-console.git
 cd fynd-order-console
 
 npm install        # 1. install everything (server + client) from the lockfile
